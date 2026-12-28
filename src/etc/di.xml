@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+
+<!--
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Infrangible\SecurityPatches\Model\Check">
+        <arguments>
+            <argument name="sources" xsi:type="array">
+                <item name="adobe_patches" xsi:type="object">Infrangible\SecurityPatches\Model\Source\AdobePatches</item>
+                <item name="magento_release" xsi:type="object">Infrangible\SecurityPatches\Model\Source\MagentoRelease</item>
+                <item name="adobe_packages" xsi:type="object">Infrangible\SecurityPatches\Model\Source\AdobePackages</item>
+                <item name="packagist" xsi:type="object">Infrangible\SecurityPatches\Model\Source\PackagistAdvisories</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="infrangible_securitypatches_check" xsi:type="object">Infrangible\SecurityPatches\Console\Command\CheckSecurity</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

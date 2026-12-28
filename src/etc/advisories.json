@@ -1,0 +1,19 @@
+{
+    "advisories": [
+        {
+            "id": "APSB26-237",
+            "title": "Cross-site request forgery, incorrect authorization and server-side request forgery (if \"Add Secret Key to URLs\" is disabled)",
+            "severity": "warning",
+            "released": "2026-12-08",
+            "link": "https://www.adobe.com/trust/security/products/commerce/apsb26-237.html",
+            "cves": ["CVE-2026-141503", "CVE-2026-141504", "CVE-2026-141505"],
+            "packages": {
+                "magento/services-id": "<3.3.7",
+                "magento/services-connector": "<1.3.9",
+                "magento/graph-ql-bff": "<1.0.6",
+                "magento/module-saas-common": "<103.6.2",
+                "adobe-commerce/module-commerce-aco-exporter": "<1.2.2"
+            }
+        }
+    ]
+}

@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+use Infrangible\SecurityPatches\Block\Adminhtml\Report;
+use Magento\Framework\Escaper;
+
+/** @var Report $block */
+/** @var Escaper $escaper */
+
+$findings = $block->getFindings();
+$ignoredFindings = $block->getIgnoredFindings();
+$errors = $block->getErrors();
+$checkedAt = $block->getCheckedAt();
+?>
+<form method="post" action="<?= $escaper->escapeUrl($block->getCheckUrl()) ?>">
+    <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+    <p>
+        <?= $escaper->escapeHtml(
+            __('Compares the files of the shop with the security patches of Adobe, and the packages with known holes.')
+        ) ?>
+        <?= $escaper->escapeHtml(__('It does not search for malware.')) ?>
+        <a href="<?= $escaper->escapeUrl($block->getConfigUrl()) ?>"><?= $escaper->escapeHtml(__('Settings')) ?></a>
+    </p>
+    <p>
+        <?= $escaper->escapeHtml(__('Magento version: %1', $block->getMagentoVersion())) ?><br/>
+        <?php if ($checkedAt === null): ?>
+            <?= $escaper->escapeHtml(__('The shop was not checked yet.')) ?>
+        <?php else: ?>
+            <?= $escaper->escapeHtml(__('Last check: %1', $checkedAt)) ?>
+        <?php endif; ?>
+        <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Check Now')) ?></button>
+    </p>
+</form>
+
+<?php if (! $block->hasReceivers()): ?>
+    <div class="message message-warning warning">
+        <?= $escaper->escapeHtml(__('Nobody receives emails about security problems, see the settings.')) ?>
+    </div>
+<?php endif; ?>
+
+<?php if (count($errors) > 0): ?>
+    <div class="message message-warning warning">
+        <?= $escaper->escapeHtml(__('These sources were not available, their last results are shown:')) ?>
+        <?php foreach ($errors as $error): ?>
+            <br/><?= $escaper->escapeHtml($error) ?>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>
+
+<?php if (count($findings) > 0): ?>
+    <table class="data-grid">
+        <thead>
+        <tr>
+            <th class="data-grid-th"><?= $escaper->escapeHtml(__('Severity')) ?></th>
+            <th class="data-grid-th"><?= $escaper->escapeHtml(__('Problem')) ?></th>
+            <th class="data-grid-th"><?= $escaper->escapeHtml(__('Released')) ?></th>
+            <th class="data-grid-th"><?= $escaper->escapeHtml(__('CVE')) ?></th>
+            <th class="data-grid-th"><?= $escaper->escapeHtml(__('ID')) ?></th>
+        </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($findings as $finding): ?>
+            <tr>
+                <td><strong><?= $escaper->escapeHtml($block->getSeverityLabel($finding)) ?></strong></td>
+                <td>
+                    <?= $escaper->escapeHtml($block->getMessage($finding)) ?>
+                    <br/><em><?= $escaper->escapeHtml($block->getAdvice($finding)) ?></em>
+                    <?php if ($finding->link !== ''): ?>
+                        <a href="<?= $escaper->escapeUrl($finding->link) ?>" target="_blank" rel="noopener noreferrer">
+                            <?= $escaper->escapeHtml(__('More information')) ?>
+                        </a>
+                    <?php endif; ?>
+                </td>
+                <td><?= $escaper->escapeHtml($finding->released) ?></td>
+                <td><?= $escaper->escapeHtml(implode(', ', $finding->cves)) ?></td>
+                <td><?= $escaper->escapeHtml($finding->id) ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+<?php elseif ($checkedAt !== null && count($errors) === 0): ?>
+    <div class="message message-success success">
+        <?= $escaper->escapeHtml(__('The last check found no security problems.')) ?>
+    </div>
+<?php endif; ?>
+
+<?php if (count($ignoredFindings) > 0): ?>
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Ignored Problems')) ?></span>
+        </div>
+        <ul>
+            <?php foreach ($ignoredFindings as $finding): ?>
+                <li>
+                    <?= $escaper->escapeHtml($finding->id) ?>:
+                    <?= $escaper->escapeHtml($block->getMessage($finding)) ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+<?php endif; ?>

@@ -1,0 +1,62 @@
+<?xml version="1.0"?>
+
+<!--
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="infrangible_securitypatches" sortOrder="78" translate="label" showInDefault="1">
+            <tab>infrangible</tab>
+            <class>separator-top</class>
+            <label>Security Patches</label>
+            <resource>Infrangible_SecurityPatches::config_infrangible_securitypatches</resource>
+            <group id="general" sortOrder="10" translate="label" showInDefault="1">
+                <label>Check</label>
+                <field id="enable" type="select" sortOrder="10" translate="label" showInDefault="1">
+                    <label>Enable</label>
+                    <source_model>Magento\Config\Model\Config\Source\Enabledisable</source_model>
+                </field>
+                <field id="frequency" type="select" sortOrder="20" translate="label" showInDefault="1">
+                    <label>Frequency</label>
+                    <source_model>Infrangible\SecurityPatches\Model\Config\Source\Frequency</source_model>
+                    <depends>
+                        <field id="enable">1</field>
+                    </depends>
+                </field>
+                <field id="packages" type="select" sortOrder="30" translate="label comment" showInDefault="1">
+                    <label>Check Packages</label>
+                    <comment>Sends the names of the packages from packagist.org to packagist.org, without versions and other packages.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="ignore" type="textarea" sortOrder="40" translate="label comment" showInDefault="1">
+                    <label>Ignored Problems</label>
+                    <comment>The IDs of the report, one per line.</comment>
+                </field>
+            </group>
+            <group id="email" sortOrder="20" translate="label" showInDefault="1">
+                <label>Emails</label>
+                <field id="enable" type="select" sortOrder="10" translate="label" showInDefault="1">
+                    <label>Enable</label>
+                    <source_model>Magento\Config\Model\Config\Source\Enabledisable</source_model>
+                </field>
+                <field id="receivers" type="textarea" sortOrder="20" translate="label comment" showInDefault="1">
+                    <label>Receivers</label>
+                    <comment>Email addresses, one per line. Empty for the general contact of the shop.</comment>
+                    <depends>
+                        <field id="enable">1</field>
+                    </depends>
+                </field>
+                <field id="reminder" type="text" sortOrder="30" translate="label comment" showInDefault="1">
+                    <label>Reminder After Days</label>
+                    <comment>Sends the email again while the problems are not solved. 0 for never.</comment>
+                    <validate>validate-digits</validate>
+                    <depends>
+                        <field id="enable">1</field>
+                    </depends>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>
