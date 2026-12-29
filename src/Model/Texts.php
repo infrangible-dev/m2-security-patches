@@ -71,7 +71,28 @@ class Texts
             Finding::PATCH_LOCKED        => __('Check the patch with vendor/bin/patch-status of Adobe.'),
             Finding::PATCH_COMMERCE_ONLY => __('Update to a Magento version that still gets all security patches.'),
             Finding::MAGENTO_OUTDATED    => __('Update Magento, the monthly security patches need this release.'),
-            default                      => __('Update the package.')
+            default                      => $this->getPackageAdvice($finding->solution)
+        };
+    }
+
+    /**
+     * Returns how to close the security hole of a package.
+     *
+     * @param Solution|null $solution
+     *
+     * @return Phrase
+     */
+    private function getPackageAdvice(?Solution $solution): Phrase
+    {
+        return match ($solution?->state) {
+            Solution::AVAILABLE => __('Update the package to version %1 or newer.', $solution->version),
+            Solution::BLOCKED   => __(
+                'Version %1 does not have the hole, but it cannot be installed yet because of: %2',
+                $solution->version,
+                implode(', ', $solution->blockers)
+            ),
+            Solution::NONE      => __('There is no version without this security hole yet.'),
+            default             => __('Update the package.')
         };
     }
 

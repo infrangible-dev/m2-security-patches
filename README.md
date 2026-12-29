@@ -22,6 +22,13 @@ by hand.
 - **Other packages**: the security holes that [packagist.org](https://packagist.org) knows for the packages that were
   installed from there, the same as of `composer audit`.
 
+For each security hole of a package, the module also finds out whether there is a solution:
+
+- **Update available**: the first version without the hole that the shop allows.
+- **Update blocked**: there is a version without the hole, but another package, the `composer.json` of the shop or the
+  version of PHP does not allow it. The report names them, for example a Magento version that requires an old package.
+- **No update**: there is no version without the hole yet.
+
 The files of the shop are only read, and nothing is installed or changed.
 
 ## What it does not check
@@ -30,6 +37,8 @@ The files of the shop are only read, and nothing is installed or changed.
   that too, for example with the security scan of Adobe.
 - Extensions that were not installed from packagist.org, for example from the Adobe Commerce Marketplace, from the
   repository of a vendor or in `app/code`, are not compared with known security holes.
+- The solution compares the requirements of the installed packages, but does not run Composer. In rare cases, Composer
+  needs to update other packages too, for example with the option `-W`.
 - Some patches are only available to customers of Adobe Commerce. The module reports them, but cannot compare them with
   the files.
 
@@ -39,6 +48,8 @@ The files of the shop are only read, and nothing is installed or changed.
   completely checked for more than a day, for example because cron does not run.
 - **Email**: at once about new problems, again every day until they are solved, and once when all are solved. An email
   is also sent if the check cannot reach one of its sources for more than a day. Emails need a running cron.
+- **Email about solutions**: as soon as there is a solution for a security hole that had none, also for ignored
+  problems. Until then, holes that are not critical do not cause daily emails.
 - **Report**: System > Tools > Security Patches lists all problems with their CVE numbers and what to do, and has a
   button to check the shop now.
 
@@ -67,9 +78,10 @@ Stores > Configuration > Infrangible Solutions > Security Patches:
 ## Connections
 
 The server of the shop connects to `repo.magento.com` (patches), `api.github.com` and `raw.githubusercontent.com`
-(releases, packages of Adobe) and `packagist.org`. Nothing about the shop is sent, except the names of the packages from
-packagist.org to packagist.org, without their versions. Names of private packages are not sent. Patch files are checked
-against the checksum of Adobe and kept in `var/infrangible/security_patches`.
+(releases, packages of Adobe), `packagist.org` (security holes) and `repo.packagist.org` (versions of the packages with
+holes). Nothing about the shop is sent, except the names of the packages from packagist.org to these two servers of
+Packagist, without their versions. Names of private packages are not sent. Patch files are checked against the checksum
+of Adobe and kept in `var/infrangible/security_patches`.
 
 ## Requirements
 

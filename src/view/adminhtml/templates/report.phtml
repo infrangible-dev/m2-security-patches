@@ -101,6 +101,7 @@ $checkedAt = $block->getCheckedAt();
                 <li>
                     <?= $escaper->escapeHtml($finding->id) ?>:
                     <?= $escaper->escapeHtml($block->getMessage($finding)) ?>
+                    <br/><em><?= $escaper->escapeHtml($block->getAdvice($finding)) ?></em>
                 </li>
             <?php endforeach; ?>
         </ul>

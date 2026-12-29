@@ -15,6 +15,7 @@ use Infrangible\SecurityPatches\Model\Data;
 use Infrangible\SecurityPatches\Model\Finding;
 use Infrangible\SecurityPatches\Model\HttpClient;
 use Infrangible\SecurityPatches\Model\Installation;
+use Infrangible\SecurityPatches\Model\SolutionFinder;
 use Magento\Framework\Exception\LocalizedException;
 use RuntimeException;
 
@@ -35,13 +36,15 @@ class PackagistAdvisories implements SourceInterface
      * @param PackageVersions $packageVersions
      * @param Config $config
      * @param Data $data
+     * @param SolutionFinder $solutionFinder
      */
     public function __construct(
         protected HttpClient $httpClient,
         protected Installation $installation,
         protected PackageVersions $packageVersions,
         protected Config $config,
-        protected Data $data
+        protected Data $data,
+        protected SolutionFinder $solutionFinder
     ) {
     }
 
@@ -97,6 +100,7 @@ class PackagistAdvisories implements SourceInterface
      * @param mixed $advisory
      *
      * @return Finding
+     * @throws LocalizedException
      */
     private function createFinding(string $packageName, string $version, mixed $advisory): Finding
     {
@@ -112,7 +116,8 @@ class PackagistAdvisories implements SourceInterface
             $this->data->getString($advisory, 'title'),
             $this->data->getLink($advisory, 'link'),
             substr($this->data->getString($advisory, 'reportedAt'), 0, 10),
-            $cve === '' ? [] : [$cve]
+            $cve === '' ? [] : [$cve],
+            $this->solutionFinder->findRelease($packageName, $version, $this->getAffected($advisory))
         );
     }
 }

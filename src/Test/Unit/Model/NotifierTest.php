@@ -15,6 +15,7 @@ use Infrangible\SecurityPatches\Model\Config;
 use Infrangible\SecurityPatches\Model\Data;
 use Infrangible\SecurityPatches\Model\Finding;
 use Infrangible\SecurityPatches\Model\Notifier;
+use Infrangible\SecurityPatches\Model\Solution;
 use Infrangible\SecurityPatches\Model\Status;
 use Infrangible\SecurityPatches\Model\Texts;
 use Infrangible\SimpleMail\Model\Mail;
@@ -35,20 +36,22 @@ class NotifierTest extends TestCase
     /**
      * Checks whether an email is sent.
      *
-     * @param list<string> $ids the current problems
+     * @param list<string|Finding> $problems the current problems
      * @param array<string, mixed>|null $last the last email
      * @param list<string> $errors
      * @param int $reminderDays
      * @param list<string> $receivers
+     * @param list<Finding> $ignored
      *
      * @return bool
      */
     private function isSent(
-        array $ids,
+        array $problems,
         ?array $last,
         array $errors = [],
         int $reminderDays = 1,
-        array $receivers = ['admin@shop.test']
+        array $receivers = ['admin@shop.test'],
+        array $ignored = []
     ): bool {
         $config = $this->createStub(Config::class);
         $config->method('getReceivers')->willReturn($receivers);
@@ -58,10 +61,12 @@ class NotifierTest extends TestCase
         $status->method('getErrors')->willReturn($errors);
         $status->method('getFindings')->willReturn(
             array_map(
-                static fn(string $id): Finding => new Finding(Finding::PATCH_MISSING, $id, 'critical', $id),
-                $ids
+                static fn(string|Finding $problem): Finding => is_string($problem) ?
+                    new Finding(Finding::PATCH_MISSING, $problem, 'critical', $problem) : $problem,
+                $problems
             )
         );
+        $status->method('getIgnoredFindings')->willReturn($ignored);
 
         $flagManager = $this->createStub(FlagManager::class);
         $flagManager->method('getFlagData')->willReturn($last);
@@ -111,6 +116,49 @@ class NotifierTest extends TestCase
         $this->assertFalse($this->isSent(['a', 'b'], $yesterday, [], 0));
         $this->assertFalse($this->isSent(['a', 'b'], $yesterday, [], 2));
         $this->assertFalse($this->isSent(['a'], null, [], 1, []));
+    }
+
+    /**
+     * A new solution is sent once, also for an ignored problem. There are no reminders while there is none.
+     */
+    public function testSendsNewSolutions(): void
+    {
+        $blocked = ['ids' => ['a'], 'time' => self::TIME - Notifier::DAY, 'solutions' => ['a' => 'blocked']];
+        $recent = ['ids' => ['a'], 'time' => self::TIME - 3600, 'solutions' => ['a' => 'none']];
+        $solved = ['ids' => ['a'], 'time' => self::TIME - 3600, 'solutions' => ['a' => 'available']];
+        $ignored = ['ids' => [], 'time' => 0, 'solutions' => ['a' => 'blocked']];
+
+        $this->assertFalse($this->isSent([$this->createHole('blocked')], $blocked));
+        $this->assertTrue($this->isSent([$this->createHole('blocked', 'critical')], $blocked));
+        $this->assertTrue($this->isSent([$this->createHole('available')], $recent));
+        $this->assertFalse($this->isSent([$this->createHole('available')], $solved));
+        $this->assertFalse($this->isSent([$this->createHole('')], $recent));
+        $this->assertFalse($this->isSent([$this->createHole('')], $blocked));
+
+        $receivers = ['admin@shop.test'];
+        $this->assertTrue($this->isSent([], $ignored, [], 1, $receivers, [$this->createHole('available')]));
+        $this->assertFalse($this->isSent([], $ignored, [], 1, $receivers, [$this->createHole('none')]));
+        $this->assertFalse($this->isSent([], null, [], 1, $receivers, [$this->createHole('available')]));
+    }
+
+    /**
+     * Creates the security hole of a package.
+     *
+     * @param string $solution empty if it is not known
+     * @param string $severity
+     *
+     * @return Finding
+     */
+    private function createHole(string $solution, string $severity = 'warning'): Finding
+    {
+        return new Finding(
+            Finding::PACKAGE_VULNERABLE,
+            'a',
+            $severity,
+            'a/b',
+            '1.0.0',
+            solution: $solution === '' ? null : new Solution($solution, '1.0.1')
+        );
     }
 
     /**

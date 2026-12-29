@@ -134,7 +134,8 @@ class Status
                 $this->data->getString($values, 'title'),
                 $this->data->getString($values, 'link'),
                 $this->data->getString($values, 'released'),
-                $this->data->getStrings($values, 'cves')
+                $this->data->getStrings($values, 'cves'),
+                $this->getSolution($values)
             ),
             array_values($this->data->getArray($this->data->getArray($this->getValues(), 'findings'), $source))
         );
@@ -200,6 +201,21 @@ class Status
         );
 
         return $findings;
+    }
+
+    /**
+     * Returns the saved solution of a problem.
+     *
+     * @param mixed $values
+     *
+     * @return Solution|null
+     */
+    private function getSolution(mixed $values): ?Solution
+    {
+        $state = $this->data->getString($values, 'solution');
+
+        return $state === '' ? null :
+            new Solution($state, $this->data->getString($values, 'fix'), $this->data->getStrings($values, 'blockers'));
     }
 
     /**

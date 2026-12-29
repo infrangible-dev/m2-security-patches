@@ -52,6 +52,7 @@ class Finding
      * @param string $link
      * @param string $released
      * @param array $cves
+     * @param Solution|null $solution null if it is not known, or if the problem always has one
      *
      * @phpstan-param list<string> $cves
      */
@@ -64,7 +65,8 @@ class Finding
         public readonly string $title = '',
         public readonly string $link = '',
         public readonly string $released = '',
-        public readonly array $cves = []
+        public readonly array $cves = [],
+        public readonly ?Solution $solution = null
     ) {
     }
 
@@ -95,7 +97,10 @@ class Finding
             'title'    => $this->title,
             'link'     => $this->link,
             'released' => $this->released,
-            'cves'     => $this->cves
+            'cves'     => $this->cves,
+            'solution' => $this->solution->state ?? '',
+            'fix'      => $this->solution->version ?? '',
+            'blockers' => $this->solution->blockers ?? []
         ];
     }
 }

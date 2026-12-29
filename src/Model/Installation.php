@@ -34,6 +34,11 @@ class Installation
     public const PACKAGIST_URL = 'https://packagist.org/';
 
     /**
+     * @var list<array<int|string, mixed>>|null
+     */
+    private ?array $installedPackages = null;
+
+    /**
      * @param ProductMetadataInterface $productMetadata
      * @param Filesystem $filesystem
      * @param Json $json
@@ -91,15 +96,9 @@ class Installation
      */
     public function getPackagistPackages(): array
     {
-        $installed = $this->json->unserialize($this->getRoot()->readFile('vendor/composer/installed.json'));
-        $packages = is_array($installed) ? $installed[ 'packages' ] ?? null : null;
         $versions = [];
 
-        foreach (is_array($packages) ? $packages : [] as $package) {
-            if (! is_array($package)) {
-                continue;
-            }
-
+        foreach ($this->getInstalledPackages() as $package) {
             $url = $this->variables->stringValueOrDefault($package[ 'notification-url' ] ?? null);
             $name = $this->variables->stringValueOrDefault($package[ 'name' ] ?? null);
 
@@ -109,6 +108,82 @@ class Installation
         }
 
         return $versions;
+    }
+
+    /**
+     * Returns which versions of a package the shop allows.
+     *
+     * @param string $packageName
+     *
+     * @return array
+     * @phpstan-return array<string, string> package or file with the requirement => constraint
+     * @throws FileSystemException
+     */
+    public function getConstraints(string $packageName): array
+    {
+        $constraints = [];
+        $project = $this->readFile('composer.json');
+
+        if ($project !== null) {
+            $constraints[ 'composer.json' ] = $this->getRequirement($this->json->unserialize($project), $packageName);
+        }
+
+        foreach ($this->getInstalledPackages() as $package) {
+            $version = $this->variables->stringValueOrDefault($package[ 'version' ] ?? null);
+            $name = sprintf('%s %s', $this->variables->stringValueOrDefault($package[ 'name' ] ?? null), $version);
+
+            $constraint = $this->getRequirement($package, $packageName);
+
+            $constraints[ $name ] = str_replace('self.version', $version, $constraint);
+        }
+
+        return array_filter($constraints, static fn(string $constraint): bool => $constraint !== '');
+    }
+
+    /**
+     * Returns the version of PHP without additions of the operating system.
+     *
+     * @return string
+     */
+    public function getPhpVersion(): string
+    {
+        return sprintf('%d.%d.%d', PHP_MAJOR_VERSION, PHP_MINOR_VERSION, PHP_RELEASE_VERSION);
+    }
+
+    /**
+     * Returns the required version of a package.
+     *
+     * @param mixed $package the content of a composer.json
+     * @param string $packageName
+     *
+     * @return string empty if the package is not required
+     */
+    private function getRequirement(mixed $package, string $packageName): string
+    {
+        $requirements = is_array($package) ? $package[ 'require' ] ?? null : null;
+
+        return $this->variables->stringValueOrDefault(
+            is_array($requirements) ? $requirements[ $packageName ] ?? null : null
+        );
+    }
+
+    /**
+     * Returns the data of all installed packages.
+     *
+     * @return array
+     * @phpstan-return list<array<int|string, mixed>>
+     * @throws FileSystemException
+     */
+    private function getInstalledPackages(): array
+    {
+        if ($this->installedPackages === null) {
+            $installed = $this->json->unserialize($this->getRoot()->readFile('vendor/composer/installed.json'));
+            $packages = is_array($installed) ? $installed[ 'packages' ] ?? null : null;
+
+            $this->installedPackages = array_values(array_filter(is_array($packages) ? $packages : [], 'is_array'));
+        }
+
+        return $this->installedPackages;
     }
 
     /**

@@ -49,12 +49,17 @@ class CheckSecurity extends Script
 
         foreach ($findings as $finding) {
             $output->writeln(
-                sprintf(
-                    '%s: %s %s',
-                    $this->texts->getSeverity($finding)->render(),
-                    $this->texts->getMessage($finding)->render(),
-                    implode(', ', $finding->cves)
-                ),
+                [
+                    rtrim(
+                        sprintf(
+                            '%s: %s %s',
+                            $this->texts->getSeverity($finding)->render(),
+                            $this->texts->getMessage($finding)->render(),
+                            implode(', ', $finding->cves)
+                        )
+                    ),
+                    sprintf('  %s', $this->texts->getAdvice($finding)->render())
+                ],
                 OutputInterface::OUTPUT_RAW
             );
         }

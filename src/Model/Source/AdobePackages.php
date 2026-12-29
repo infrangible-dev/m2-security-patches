@@ -14,6 +14,8 @@ use Infrangible\SecurityPatches\Model\Data;
 use Infrangible\SecurityPatches\Model\Finding;
 use Infrangible\SecurityPatches\Model\HttpClient;
 use Infrangible\SecurityPatches\Model\Installation;
+use Infrangible\SecurityPatches\Model\SolutionFinder;
+use Magento\Framework\Exception\LocalizedException;
 use RuntimeException;
 
 /**
@@ -32,12 +34,14 @@ class AdobePackages implements SourceInterface
      * @param Installation $installation
      * @param PackageVersions $packageVersions
      * @param Data $data
+     * @param SolutionFinder $solutionFinder
      */
     public function __construct(
         protected HttpClient $httpClient,
         protected Installation $installation,
         protected PackageVersions $packageVersions,
-        protected Data $data
+        protected Data $data,
+        protected SolutionFinder $solutionFinder
     ) {
     }
 
@@ -46,6 +50,7 @@ class AdobePackages implements SourceInterface
      *
      * @return array
      * @phpstan-return list<Finding>
+     * @throws LocalizedException
      * @throws RuntimeException
      */
     public function getFindings(): array
@@ -57,7 +62,7 @@ class AdobePackages implements SourceInterface
                 $version = $this->installation->getPackageVersion((string)$packageName) ?? '';
 
                 if (is_string($affected) && $this->packageVersions->isAffected($version, $affected)) {
-                    $findings[] = $this->createFinding((string)$packageName, $version, $advisory);
+                    $findings[] = $this->createFinding((string)$packageName, $version, $affected, $advisory);
                 }
             }
         }
@@ -70,12 +75,18 @@ class AdobePackages implements SourceInterface
      *
      * @param string $packageName
      * @param string $version
+     * @param string $affected
      * @param mixed $advisory
      *
      * @return Finding
+     * @throws LocalizedException
      */
-    private function createFinding(string $packageName, string $version, mixed $advisory): Finding
-    {
+    private function createFinding(
+        string $packageName,
+        string $version,
+        string $affected,
+        mixed $advisory
+    ): Finding {
         $id = $this->data->getString($advisory, 'id');
         $isCritical = $this->data->getString($advisory, 'severity') === Finding::SEVERITY_CRITICAL;
 
@@ -88,7 +99,8 @@ class AdobePackages implements SourceInterface
             $this->data->getString($advisory, 'title'),
             $this->data->getLink($advisory, 'link'),
             $this->data->getString($advisory, 'released'),
-            $this->data->getStrings($advisory, 'cves')
+            $this->data->getStrings($advisory, 'cves'),
+            $this->solutionFinder->findNextVersion($packageName, $version, $affected)
         );
     }
 }
